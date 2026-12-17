@@ -5,7 +5,10 @@
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const PUB = path.join(__dirname, 'public');
+// Les fichiers du site sont dans public/. Si GitHub les a mis à la racine (envoi par le site web), on les sert depuis la racine,
+// mais seulement ceux de cette liste : server.js, package.json, etc. ne sont jamais servis.
+const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+const FLAT = PUB === __dirname, FLAT_OK = new Set(['/index.html', '/words.json', '/grammar.json', '/extras.json', '/texts.json']);
 const DATA = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const KEY = process.env.ANTHROPIC_API_KEY || '';
 const MODEL = process.env.AI_MODEL || 'claude-haiku-5-5';
@@ -180,8 +183,13 @@ http.createServer((req, res) => {
   res.setHeader('referrer-policy', 'same-origin');
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
   let p = decodeURIComponent(url.pathname); if (p === '/') p = '/index.html';
-  const full = path.normalize(path.join(PUB, p));
-  if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(302, { location: '/' }); return res.end(); }
+  let full = path.normalize(path.join(PUB, p));
+  const ok = full.startsWith(PUB) && (!FLAT || FLAT_OK.has(p)) && fs.existsSync(full) && !fs.statSync(full).isDirectory();
+  if (!ok) {
+    // Pas de redirection (sinon boucle infinie si index.html manque) : on renvoie l'appli, ou une erreur claire.
+    full = path.join(PUB, 'index.html'); p = '/index.html';
+    if (!fs.existsSync(full)) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('index.html introuvable : mets les fichiers du site dans le dossier public/ (ou à la racine du dépôt).'); }
+  }
   const f = file(full);
   if (req.headers['if-none-match'] === f.etag) { res.writeHead(304); return res.end(); }
   const ae = req.headers['accept-encoding'] || '', enc = /\bbr\b/.test(ae) ? 'br' : /gzip/.test(ae) ? 'gzip' : null;
