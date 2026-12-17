@@ -1,47 +1,63 @@
 # DESIGN.md · Tournure
 
-Direction: "le classique", chosen by the owner. It is the familiar look of game-based language apps: bright colours, big round raised buttons and a mascot. Mode: operate (an app the learner uses every day).
+Direction : **Éditorial**, choisie par le propriétaire (option A sur quatre). C'est une revue d'anglais bien éditée dans laquelle on étudie, pas un jeu.
+- Mode « operate » pour les écrans de l'appli.
+- Mode « read » pour le lecteur et la grammaire.
+- Mode « persuade » pour la page d'accueil visiteur.
 
-## Identity
-- Name: **tournure**, a lowercase wordmark in Fredoka 700, brand blue.
-- Mascot: **Bulle**, a yellow comic speech bubble with a blue curl on top (the "tournure"). It is drawn in code by `mascot(mood, size)` in `src/core.js`.
-  - Moods: `happy`, `wave`, `cheer`, `sad`, `think`, `sleep`.
-  - Use: cheer on a right answer or at the end of a lesson, sad on a mistake, sleep when out of hearts or on a locked level, think on traps and empty states.
+## Couleurs (tokens dans `src/head.html`, `light-dark()`)
+| Rôle | Clair | Sombre |
+|---|---|---|
+| Fond papier `--bg` | #FBF8F2 | #16140F |
+| Panneau latéral `--side` | #F4EFE5 | #1A1712 |
+| Carte `--card` | #FFFDF9 | #1E1B16 |
+| Encre `--ink` | #1C1915 | #EDE6D8 |
+| Texte secondaire `--mute` | #655D51 (6,1:1) | #A69C8A (6,8:1) |
+| Filets `--line` / `--rule` | #E3DACA / #1C1915 | #2E2922 / #6E6556 |
+| Accent bordeaux `--accent` | #8E2A2A | #DE7F76 |
+| Juste `--ok` / Faux `--no` | #2D6A3E / #A3322E | #86C595 / #EC8C82 |
+| Surligneur `--mark` | #F2E1AE | #4D4020 |
 
-## Colour
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| --brand | #2B6BF3 | #5B95FF | Main actions, active navigation |
-| --sun | #FFC531 | same | Completed steps, XP, badges, the mascot |
-| --mint | #168A47 | #3DD07E | Right answers |
-| --coral | #D92D44 | #FF6B7D | Mistakes, hearts |
-| --flame | #FF8A00 | same | Streak, combos |
+Couleurs de reliure, une par niveau (`LC` dans `src/core.js`), avec le texte papier (#F6F0E4) dessus à 6,8:1 ou plus :
+- A1 forêt #29523E
+- A2 marine #213B63
+- B1 bordeaux #832626
+- B2 ocre #6A4309
+- C1 prune #553459
+- C2 ardoise #38434F
 
-- Each level has its own colour (`LC`): A1 #15803D, A2 #2B6BF3, B1 #7C3AED, B2 #DB2777, C1 #C2410C, C2 #0F766E.
-- Every level colour carries white text at 4.6:1 or more.
+## Typographie
+- **Literata** (une police pensée pour les liseuses), en 400 et 500, avec l'italique :
+  - le texte anglais ;
+  - les titres ;
+  - les traductions, en italique ;
+  - les chiffres d'affichage.
+- **Figtree** 400 et 500 pour l'interface : libellés, boutons, navigation.
+- Échelle fixe :
+  - 13 / 14 / 16 / 19 / 21 / 26 / 32 / 38 / 46 px ;
+  - page visiteur : h1 60, h2 52.
+- Chiffres tabulaires pour les compteurs.
 
-## Type
-- Fredoka (500–700) for display text: titles, big numbers, the wordmark.
-- Nunito (400–900) for everything else.
-- Buttons and navigation labels use uppercase Nunito 900 with +0.06em letter spacing.
+## Formes
+- Rayons de 8 px pour les contrôles et de 12 px pour les cartes. Pastilles rondes pour les étapes du parcours.
+- La structure se fait avec des filets d'encre en tête de section plutôt qu'avec des boîtes.
+- Une seule ombre floue, neutre, réservée aux éléments flottants (bulle de traduction, menu, message, cadres d'aperçu).
+- Bouton principal plein en encre, bouton secondaire avec contour. Le bordeaux est réservé à l'accent : sélection, numéros, liens forts.
 
-## Shape and depth
-- Radii: 16px for buttons, 20–24px for cards, round for path nodes.
-- Depth is a hard bottom edge (`0 4px 0` in a darker shade of the same colour). On press, `translateY(4px)` and the edge drops to 0.
-- Blurred shadows are only for floating layers (menu, word pop-up, toast), and they are always neutral black.
+## Geste signature
+Le parcours est présenté comme le sommaire d'un livre. Chaque niveau est un volume relié, avec une bande de toile en haut et une étiquette de tranche. Chaque unité est un chapitre numéroté qui contient ses étapes en pastilles. La page visiteur montre les six volumes rangés sur une étagère.
 
-## Motion
-- Ease-out `cubic-bezier(.23,1,.32,1)`, under 300 ms. A spring is used only for the mascot's hop.
-- Moments:
-  - the feedback sheet slides up;
-  - a right option pops, a wrong one shakes;
-  - the heart shakes when you lose one;
-  - the mascot hops or droops;
-  - the end-of-lesson tiles come in one after another (80 ms stagger);
-  - the "Commencer" bubble bobs on the path.
-- `prefers-reduced-motion` turns every animation off, and the content stays visible.
+## Mouvement
+- Courbe `cubic-bezier(.23,1,.32,1)`.
+- Appui sur un bouton : `scale(.97)` en 160 ms.
+- Bulle de traduction : 120 ms, ouverte depuis le mot touché.
+- Feuille de correction : 260 ms.
+- Mauvaise réponse : tremblement de 320 ms.
+- Fin de leçon : sceau, puis les trois scores en cascade (0 / 50 / 90 ms).
+- Entrée de la page visiteur : une seule fois, 700 ms.
+- Les survols ne s'appliquent qu'avec une souris (`(hover:hover) and (pointer:fine)`).
+- Si l'utilisateur demande moins d'animations, il ne reste que des fondus.
 
-## Layout
-- Desktop: a left sidebar (256px), a top bar with the stats, and content up to 1140px wide.
-- Mobile: a bottom tab bar, and safe areas respected on every edge.
-- The path zigzags, changing direction from one unit to the next, with Bulle on the opposite side.
+## Mobile
+- `viewport-fit=cover`, `interactive-widget=resizes-content`, une `theme-color` par thème.
+- `overscroll-behavior:none`, zones à toucher de 44 px, champs de texte en 16 px, `enterkeyhint` sur les champs.
